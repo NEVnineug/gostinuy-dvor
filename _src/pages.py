@@ -674,11 +674,140 @@ def page_search():
 def page_404():
     pg = Page('404.html')
     # 404 can be served from any depth: use absolute-from-root links via <base> is unsafe; keep root-relative
-    body = f'''<section class="section"><div class="container center" style="display:grid;gap:22px;justify-items:center">
-  <span class="eyebrow">Помилка 404</span>
-  <h1 class="h1">Сторінку <em>не знайдено</em></h1>
-  <p class="lead">Можливо, її було переміщено. Скористайтеся каталогом або пошуком — або зателефонуйте, ми допоможемо.</p>
-  <div class="flex-gap" style="justify-content:center"><a class="btn btn--gold btn--lg" href="{pg.u('catalog/')}">До каталогу</a><a class="btn btn--outline btn--lg" href="{pg.u('')}">На головну</a></div>
+    total = models(len(products))
+    links = [(f'catalog/{s}/', cats[s]['name']) for s in TOP[:5]]
+    links += [('akcii/', 'Акції'), ('hity-prodazhu/', 'Хіти продажу'), ('contacts/', 'Контакти салонів')]
+    chips = '\n      '.join(f'<a class="chip{" chip--gold" if h == "akcii/" else ""}" href="{pg.u(h)}">{E(t)}</a>' for h, t in links)
+    ph = SITE['phones'][0]
+    body = f'''<style>
+.gd404{{position:relative;overflow:hidden;background:radial-gradient(55% 60% at 80% 35%,var(--gold-100) 0%,transparent 70%),var(--paper)}}
+.gd404__grid{{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(32px,5vw,80px);align-items:center;padding-block:clamp(48px,7vw,104px)}}
+.gd404 .h1{{margin:18px 0 22px}}
+.gd404 .h1 em{{color:var(--gold-ink)}}
+.gd404__cta{{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}}
+.gd404__search{{margin-top:30px;max-width:560px}}
+.gd404__search input{{height:52px;font-size:16px}}
+.gd404__label{{font-size:12px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:30px 0 12px}}
+.gd404__chips{{display:flex;flex-wrap:wrap;gap:8px}}
+.gd404__phone{{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:26px;color:var(--ink-2);font-size:15px}}
+.gd404__phone svg{{width:18px;height:18px;color:var(--gold-ink)}}
+.gd404__phone a{{font-weight:800;font-size:17px;color:var(--ink);white-space:nowrap}}
+.gd404__phone a:hover{{color:var(--gold-ink)}}
+.gd404__art{{position:relative;width:100%;max-width:500px;justify-self:center}}
+.gd404__art svg{{display:block;width:100%;height:auto}}
+.gd404-frame{{transform-origin:260px 96px;animation:gd404Swing 5s ease-in-out infinite}}
+.gd404-glow{{transform-box:fill-box;transform-origin:center;animation:gd404Glow 4s ease-in-out infinite}}
+.gd404-drawer{{animation:gd404Drawer 6s var(--ease) infinite}}
+.gd404-dust circle{{animation:gd404Dust 6s ease-out infinite;opacity:0}}
+.gd404-dust circle:nth-child(2){{animation-delay:.5s}}
+.gd404-dust circle:nth-child(3){{animation-delay:1s}}
+@keyframes gd404Swing{{0%,100%{{transform:rotate(-2.5deg)}}50%{{transform:rotate(2deg)}}}}
+@keyframes gd404Glow{{0%,100%{{opacity:.75;transform:scale(1)}}50%{{opacity:1;transform:scale(1.06)}}}}
+@keyframes gd404Drawer{{0%,8%{{transform:translateY(-12px)}}22%,78%{{transform:translateY(0)}}92%,100%{{transform:translateY(-12px)}}}}
+@keyframes gd404Dust{{0%,20%{{opacity:0;transform:translateY(0)}}35%{{opacity:.9}}70%,100%{{opacity:0;transform:translateY(-46px)}}}}
+@media (max-width:960px){{
+  .gd404__grid{{grid-template-columns:1fr;padding-top:32px}}
+  .gd404__art{{order:-1;max-width:360px}}
+}}
+@media (max-width:560px){{
+  .gd404__art{{max-width:280px}}
+  .gd404__cta .btn{{flex:1 1 100%}}
+  .gd404__search{{flex-wrap:wrap}}
+  .gd404__search .btn{{flex:1 1 100%}}
+}}
+@media (prefers-reduced-motion:reduce){{
+  .gd404 *{{animation:none!important}}
+}}
+</style>
+<section class="gd404" aria-labelledby="gd404-title"><div class="container gd404__grid">
+  <div class="gd404__text">
+    <span class="eyebrow">Помилка 404</span>
+    <h1 class="h1" id="gd404-title">Цю сторінку <em>ще не обставили</em></h1>
+    <p class="lead">Ми зазирнули в кожну шухляду, але за цією адресою порожньо: можливо, модель уже продана або посилання застаріло. Зате в каталозі {total} для кожної кімнати — підберемо не гірше.</p>
+    <div class="gd404__cta"><a class="btn btn--gold btn--lg" href="{pg.u('catalog/')}">До каталогу{icon('arrow-right', 'i-arrow')}</a><a class="btn btn--outline btn--lg" href="{pg.u('')}">На головну</a></div>
+    <form class="search-form gd404__search" action="{pg.u('search/')}" method="get" role="search">
+      <label class="search-form__field"><span class="sr-only">Пошук по каталогу</span>{icon('search')}<input type="search" name="q" placeholder="Назва, тип меблів або код товару" autocomplete="off"></label>
+      <button class="btn btn--dark" type="submit">Знайти</button>
+    </form>
+    <p class="gd404__label">Популярні розділи</p>
+    <nav class="gd404__chips" aria-label="Популярні розділи">
+      {chips}
+    </nav>
+    <p class="gd404__phone">{icon('phone')}Підберемо меблі телефоном: <a href="tel:{ph['tel']}">{ph['label']}</a></p>
+  </div>
+  <div class="gd404__art" aria-hidden="true">
+    <svg viewBox="0 0 520 580" focusable="false">
+      <defs>
+        <clipPath id="gd404Arch"><path d="M40 560V240A220 220 0 0 1 480 240V560Z"/></clipPath>
+        <linearGradient id="gd404Gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8d6b3"/><stop offset=".45" stop-color="#cca05b"/><stop offset="1" stop-color="#8a6327"/></linearGradient>
+        <linearGradient id="gd404Wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4334"/><stop offset="1" stop-color="#3b2a20"/></linearGradient>
+        <radialGradient id="gd404Light"><stop offset="0" stop-color="#f4d9a0" stop-opacity=".9"/><stop offset=".5" stop-color="#e8c27f" stop-opacity=".35"/><stop offset="1" stop-color="#e8c27f" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path d="M28 572V240A232 232 0 0 1 492 240V572" fill="none" stroke="#cca05b" stroke-opacity=".55" stroke-width="1.2"/>
+      <g clip-path="url(#gd404Arch)">
+        <rect width="520" height="580" fill="#efe5d6"/>
+        <!-- wainscoting -->
+        <path d="M40 388H480" stroke="#e2d6c5" stroke-width="3"/>
+        <g fill="none" stroke="#e2d6c5" stroke-width="1.5"><rect x="58" y="402" width="120" height="66" rx="2"/><rect x="200" y="402" width="120" height="66" rx="2"/><rect x="342" y="402" width="120" height="66" rx="2"/></g>
+        <!-- floor -->
+        <rect y="484" width="520" height="96" fill="#dcc7aa"/>
+        <path d="M40 484H480" stroke="#c9b08e" stroke-width="2"/>
+        <g stroke="#cdb594" stroke-width="1.2"><path d="M20 520H500M0 552H520"/><path d="M90 484l-14 36M190 484l-10 36M290 484l-6 36M390 484l-2 36M140 520l-16 32M250 520l-10 32M360 520l-4 32M460 520l2 32"/></g>
+        <!-- lamp glow -->
+        <circle class="gd404-glow" cx="438" cy="282" r="92" fill="url(#gd404Light)"/>
+        <!-- rug -->
+        <ellipse cx="260" cy="528" rx="190" ry="26" fill="#cca05b" fill-opacity=".28"/>
+        <ellipse cx="260" cy="528" rx="172" ry="19" fill="none" stroke="#cca05b" stroke-opacity=".6" stroke-dasharray="3 5"/>
+      </g>
+      <!-- floor lamp -->
+      <g>
+        <path d="M438 300V494" stroke="#3b2a20" stroke-width="4"/>
+        <ellipse cx="438" cy="496" rx="26" ry="6" fill="#3b2a20"/>
+        <path d="M410 300h56l-12-44h-32Z" fill="#f4eadb" stroke="#cca05b" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M414 292h48" stroke="#cca05b" stroke-width="1.5" opacity=".6"/>
+      </g>
+      <!-- picture frame (swings) -->
+      <g class="gd404-frame">
+        <circle cx="260" cy="96" r="4" fill="#8a6327"/>
+        <path d="M260 96L200 122M260 96L320 122" stroke="#8a6327" stroke-width="1.5" fill="none"/>
+        <rect x="176" y="120" width="168" height="124" rx="6" fill="url(#gd404Gold)"/>
+        <rect x="184" y="128" width="152" height="108" rx="3" fill="none" stroke="#f4eadb" stroke-opacity=".7"/>
+        <rect x="192" y="136" width="136" height="92" fill="#2c1d15"/>
+        <g fill="#cca05b"><circle cx="176" cy="120" r="7"/><circle cx="344" cy="120" r="7"/><circle cx="176" cy="244" r="7"/><circle cx="344" cy="244" r="7"/></g>
+        <text x="260" y="202" text-anchor="middle" font-family="Cormorant,'Cormorant Garamond',Georgia,serif" font-style="italic" font-weight="500" font-size="64" fill="#cca05b">404</text>
+      </g>
+      <!-- commode -->
+      <g>
+        <path d="M134 446c-2 16-8 28-14 38h10c6-8 12-20 16-38ZM386 446c2 16 8 28 14 38h-10c-6-8-12-20-16-38Z" fill="#3b2a20"/>
+        <rect x="124" y="334" width="272" height="114" rx="4" fill="url(#gd404Wood)"/>
+        <path d="M136 446c40 10 208 10 248 0" fill="none" stroke="#2c1d15" stroke-width="3"/>
+        <rect x="112" y="322" width="296" height="14" rx="4" fill="#5a4334"/>
+        <path d="M116 336h288" stroke="#2c1d15" stroke-width="2"/>
+        <!-- top drawer -->
+        <rect x="136" y="344" width="248" height="28" rx="2" fill="#4d3a2e" stroke="#2c1d15"/>
+        <g fill="#cca05b"><circle cx="210" cy="358" r="4"/><circle cx="310" cy="358" r="4"/></g>
+        <!-- empty middle drawer: opening + pulled-out front -->
+        <rect x="136" y="378" width="248" height="28" rx="2" fill="#160e0a"/>
+        <g class="gd404-drawer">
+          <path d="M140 380h240l10 14H130Z" fill="#2c1d15"/>
+          <path d="M136 394h248v2H136Z" fill="#1f140e"/>
+          <g class="gd404-dust" fill="#e8d6b3"><circle cx="220" cy="388" r="2"/><circle cx="262" cy="386" r="1.6"/><circle cx="300" cy="389" r="2.2"/></g>
+          <rect x="126" y="394" width="268" height="30" rx="2" fill="#5a4334" stroke="#2c1d15"/>
+          <g fill="#cca05b"><circle cx="206" cy="409" r="4.5"/><circle cx="314" cy="409" r="4.5"/></g>
+        </g>
+        <!-- bottom drawer -->
+        <rect x="136" y="426" width="248" height="16" rx="2" fill="#4d3a2e" stroke="#2c1d15"/>
+      </g>
+      <!-- vase with laurel branch (logo motif) -->
+      <g transform="translate(-12 0)">
+        <path d="M156 322c-8-10-8-26 2-34h20c10 8 10 24 2 34Z" fill="#f4eadb" stroke="#cca05b" stroke-width="1.5"/>
+        <path d="M166 290c-4-22 2-44 18-60M170 290c10-18 24-28 40-32" fill="none" stroke="#7a6a3b" stroke-width="1.6"/>
+        <g fill="#9a8a55"><ellipse cx="172" cy="262" rx="4" ry="9" transform="rotate(-25 172 262)"/><ellipse cx="180" cy="246" rx="4" ry="9" transform="rotate(30 180 246)"/><ellipse cx="170" cy="276" rx="4" ry="8" transform="rotate(35 170 276)"/><ellipse cx="188" cy="236" rx="3.5" ry="8" transform="rotate(-20 188 236)"/><ellipse cx="192" cy="268" rx="4" ry="8" transform="rotate(70 192 268)"/><ellipse cx="204" cy="260" rx="3.5" ry="7.5" transform="rotate(40 204 260)"/></g>
+      </g>
+      <!-- books -->
+      <g><rect x="318" y="306" width="62" height="8" rx="1" fill="#9d6a58"/><rect x="322" y="298" width="54" height="8" rx="1" fill="#cca05b"/><rect x="326" y="314" width="58" height="8" rx="1" fill="#4d3a2e"/></g>
+    </svg>
+  </div>
 </div></section>'''
     write('404.html', layout(pg, 'Сторінку не знайдено | Гостиний двір', 'Сторінку не знайдено.', body, noindex=True))
 
